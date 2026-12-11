@@ -485,7 +485,7 @@ function syncSubscriptions() {
     },
   })
 
-  unsubCheckins = subscribe('my-checkins', { limit: 500 }, ({ items }) => {
+  unsubCheckins = subscribe('my-checkins', { limit: 200 }, ({ items }) => {
     if (epoch !== state.authEpoch) return
     hydrateLiveUser()
     state.checkins = items || []
@@ -562,16 +562,19 @@ async function fetchAllCheckinsForHabit(habitId) {
     if (c.habit === habitId && recordIdOf(c)) byId.set(recordIdOf(c), c)
   }
   if (typeof app.view === 'function') {
-    let cursor
-    for (let page = 0; page < 20; page += 1) {
-      const params = cursor ? { limit: 500, cursor } : { limit: 500 }
+    const seenCursors = new Set()
+    let cursor = null
+    for (let page = 0; page < 50; page += 1) {
+      const params = cursor ? { limit: 200, cursor } : { limit: 200 }
       const res = await app.view('my-checkins').query(params)
       const items = res?.items || []
       for (const c of items) {
         if (c.habit === habitId && recordIdOf(c)) byId.set(recordIdOf(c), c)
       }
-      cursor = res?.nextCursor || res?.cursor || null
-      if (!cursor || items.length < 500) break
+      const nextCursor = res?.page?.nextCursor ?? res?.nextCursor ?? res?.cursor ?? null
+      if (!nextCursor || res?.page?.hasMore === false || seenCursors.has(nextCursor)) break
+      seenCursors.add(nextCursor)
+      cursor = nextCursor
     }
   }
   return [...byId.values()]
@@ -690,6 +693,7 @@ function wireEvents() {
     $('deleteError').hidden = true
     try {
       const related = await fetchAllCheckinsForHabit(hid)
+      if (epoch !== state.authEpoch) return
       for (const c of related) {
         const cid = recordIdOf(c)
         if (!cid) continue

@@ -163,6 +163,25 @@ scenario(name: "habit-checkin-and-member-isolation") do
   expectRefusal(status: 403, code: "wrong_owner") do
     call(command: delete_habit, as: signedIn(user: "bob@example.test"), inputs: {recordId: h.recordId})
   end
+  expectRefusal(status: 403, code: "wrong_owner") do
+    call(command: update_habit, as: signedIn(user: "bob@example.test"), inputs: {
+      recordId: h.recordId,
+      name: "Hijacked",
+      cue: "",
+      target_per_week: 3,
+      color: "rose",
+      archived: false
+    })
+  end
+  let updated = call(command: update_habit, as: signedIn(user: "alice@example.test"), inputs: {
+    recordId: h.recordId,
+    name: "Read 25 pages",
+    cue: "Before bed",
+    target_per_week: 6,
+    color: "cobalt",
+    archived: false
+  })
+  expect(updated.record.name == "Read 25 pages")
   call(command: undo_checkin, as: signedIn(user: "alice@example.test"), inputs: {recordId: c1.recordId})
   call(command: delete_habit, as: signedIn(user: "alice@example.test"), inputs: {recordId: h.recordId})
 end

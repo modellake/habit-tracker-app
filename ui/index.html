@@ -25,13 +25,15 @@
     </div>
   </header>
 
-  <div class="banner" id="statusBanner" role="status" aria-live="polite" hidden></div>
+  <div class="banner-wrap" id="bannerWrap" hidden>
+    <div class="banner" id="statusBanner" role="status" aria-live="polite"></div>
+  </div>
 
   <main class="container">
     <section class="today-bar" aria-label="Today summary">
       <div class="today-meta">
         <h1 class="today-title" id="todayLabel">Today</h1>
-        <span class="sample-pill" id="samplePill" hidden>Sample habits</span>
+        <span class="sample-pill" id="samplePill" hidden>Sample habits — sign in to save your own</span>
       </div>
       <div class="summary-stats">
         <div class="stat">
@@ -52,16 +54,18 @@
     <section class="ledger-card" aria-label="Daily habits">
       <div class="ledger-head">
         <div class="ledger-tabs" role="tablist" aria-label="Habit filter">
-          <button class="tab-btn is-active" id="tabActive" role="tab" aria-selected="true" type="button">Active</button>
-          <button class="tab-btn" id="tabArchived" role="tab" aria-selected="false" type="button">Archived</button>
+          <button class="tab-btn is-active" id="tabActive" role="tab" aria-selected="true" aria-controls="habitPanel" type="button">Active</button>
+          <button class="tab-btn" id="tabArchived" role="tab" aria-selected="false" aria-controls="habitPanel" type="button">Archived</button>
         </div>
-        <div class="week-header" id="weekHeader" aria-hidden="true"></div>
+        <span class="week-legend">Last 7 days</span>
       </div>
 
-      <ul class="habit-list" id="habitList"></ul>
-      <div class="empty-state" id="emptyState" hidden>
-        <p id="emptyStateText">No habits here yet.</p>
-        <button class="btn btn-primary btn-sm" id="emptyAddBtn" type="button">Add your first habit</button>
+      <div id="habitPanel" role="tabpanel" aria-labelledby="tabActive">
+        <ul class="habit-list" id="habitList"></ul>
+        <div class="empty-state" id="emptyState" hidden>
+          <p id="emptyStateText">No habits here yet.</p>
+          <button class="btn btn-primary btn-sm" id="emptyAddBtn" type="button">Add your first habit</button>
+        </div>
       </div>
     </section>
 
@@ -131,6 +135,7 @@
     <div class="dialog-form">
       <div class="dialog-head">
         <h2 id="deleteDialogTitle">Delete habit?</h2>
+        <button class="btn btn-ghost btn-sm" id="deleteDialogClose" type="button" aria-label="Close">Close</button>
       </div>
       <div class="dialog-body">
         <p class="dialog-copy" id="deleteDialogCopy"></p>
@@ -157,7 +162,7 @@
         </div>
         <div class="field" id="authCodeWrap" hidden>
           <label class="field-label" for="authCode">6-digit code</label>
-          <input class="input" id="authCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+          <input class="input" id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
         </div>
         <p class="dialog-copy" id="authStatus" role="status" hidden></p>
         <p class="form-error" id="authError" role="alert" hidden></p>

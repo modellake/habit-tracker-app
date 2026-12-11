@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadence — Simple Habit Tracker</title>
+  <meta name="description" content="One-tap daily habit check-ins, real streaks, and an 8-week consistency ledger.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Cadence</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="addHabitBtn" type="button">Add habit</button>
+        <a class="btn btn-soft" id="connectAiLink" href="/_wrapflow/connect-ai" target="_blank" rel="noopener noreferrer" hidden>Connect AI</a>
+        <span class="member-pill" id="memberEmailTag" hidden></span>
+        <button class="btn btn-ghost" id="signInBtn" type="button">Sign in</button>
+        <button class="btn btn-ghost" id="signOutBtn" type="button" hidden>Sign out</button>
+        <button class="btn btn-ghost" id="themeToggle" type="button" aria-label="Toggle color theme">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="banner" id="statusBanner" role="status" aria-live="polite" hidden></div>
+
+  <main class="container">
+    <section class="today-bar" aria-label="Today summary">
+      <div class="today-meta">
+        <h1 class="today-title" id="todayLabel">Today</h1>
+        <span class="sample-pill" id="samplePill" hidden>Sample habits</span>
+      </div>
+      <div class="summary-stats">
+        <div class="stat">
+          <span class="stat-num" id="todayDoneNum">0/0</span>
+          <span class="stat-label">Today</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="weekDoneNum">0</span>
+          <span class="stat-label">This week</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="bestStreakNum">0d</span>
+          <span class="stat-label">Best streak</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="ledger-card" aria-label="Daily habits">
+      <div class="ledger-head">
+        <div class="ledger-tabs" role="tablist" aria-label="Habit filter">
+          <button class="tab-btn is-active" id="tabActive" role="tab" aria-selected="true" type="button">Active</button>
+          <button class="tab-btn" id="tabArchived" role="tab" aria-selected="false" type="button">Archived</button>
+        </div>
+        <div class="week-header" id="weekHeader" aria-hidden="true"></div>
+      </div>
+
+      <ul class="habit-list" id="habitList"></ul>
+      <div class="empty-state" id="emptyState" hidden>
+        <p id="emptyStateText">No habits here yet.</p>
+        <button class="btn btn-primary btn-sm" id="emptyAddBtn" type="button">Add your first habit</button>
+      </div>
+    </section>
+
+    <section class="heatmap-card" aria-labelledby="heatmapHeading">
+      <div class="heatmap-head">
+        <h2 id="heatmapHeading">Last 8 weeks</h2>
+        <span class="heatmap-meta" id="heatmapSummary">0 check-ins</span>
+      </div>
+      <div class="heatmap-grid" id="heatmapGrid" role="img" aria-label="8-week daily check-in grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <style>.wfb{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 10px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:99px;font:500 12px/16px system-ui,sans-serif;color:inherit;text-decoration:none;white-space:nowrap}.wfb:dir(rtl){padding-left:12px}.wfb svg{position:relative;top:-1px}.wfb:hover{background:color-mix(in srgb,currentColor 8%,transparent)}.wfb:focus-visible{outline:2px solid currentColor;outline-offset:2px}</style>
+    <a class="wfb" href="https://wrapflow.com/?ref=cadence"><svg viewBox="25 18 200 126" width="24" height="15" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M41 18 108 40 153 82 131 91 89 56 63 50ZM73 36 106 48 138 78 110 62Z"/><path d="m151 100-32 27-43 17 20-29 27-13Z"/><path d="M40 99 80 87 129 89 164 79 183 71 200 74 208 82 221 85 225 90 220 97 215 90 201 90 178 100 151 99 112 103 53 116 57 107 46 110 50 102ZM189 79 200 82 192 86Z"/></svg> Built with Wrapflow</a>
+  </footer>
+
+  <!-- Create / edit habit dialog -->
+  <dialog class="dialog" id="habitDialog" aria-labelledby="habitDialogTitle">
+    <form class="dialog-form" id="habitForm" method="dialog">
+      <div class="dialog-head">
+        <h2 id="habitDialogTitle">Add habit</h2>
+        <button class="btn btn-ghost btn-sm" id="habitDialogClose" type="button" aria-label="Close">Close</button>
+      </div>
+      <div class="dialog-body">
+        <div class="field">
+          <label class="field-label" for="hName">Habit name</label>
+          <input class="input" id="hName" name="name" type="text" required maxlength="80" placeholder="Read 20 pages">
+        </div>
+        <div class="field">
+          <label class="field-label" for="hCue">Cue</label>
+          <input class="input" id="hCue" name="cue" type="text" maxlength="140" placeholder="After morning coffee">
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="field-label" for="hTarget">Days per week</label>
+            <input class="input" id="hTarget" name="target_per_week" type="number" min="1" max="7" step="1" required placeholder="5" value="5">
+          </div>
+          <div class="field">
+            <label class="field-label" for="hColor">Dot color</label>
+            <select class="input" id="hColor" name="color">
+              <option value="emerald">Emerald</option>
+              <option value="cobalt">Cobalt</option>
+              <option value="amber">Amber</option>
+              <option value="violet">Violet</option>
+              <option value="rose">Rose</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="hArchivedWrap" hidden>
+          <label class="check-row" for="hArchived">
+            <input id="hArchived" name="archived" type="checkbox">
+            <span>Archived</span>
+          </label>
+        </div>
+        <p class="form-error" id="habitFormError" role="alert" hidden></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" id="habitCancelBtn" type="button">Cancel</button>
+        <button class="btn btn-primary" id="habitSubmitBtn" type="submit">Save habit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmation dialog -->
+  <dialog class="dialog dialog-sm" id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="deleteDialogTitle">Delete habit?</h2>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-copy" id="deleteDialogCopy"></p>
+        <p class="form-error" id="deleteError" role="alert" hidden></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost" id="deleteCancelBtn" type="button">Cancel</button>
+        <button class="btn btn-danger" id="deleteConfirmBtn" type="button">Delete</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Sign in dialog -->
+  <dialog class="dialog dialog-sm" id="authDialog" aria-labelledby="authDialogTitle">
+    <form class="dialog-form" id="authForm">
+      <div class="dialog-head">
+        <h2 id="authDialogTitle">Sign in to Cadence</h2>
+        <button class="btn btn-ghost btn-sm" id="authCloseBtn" type="button" aria-label="Close">Close</button>
+      </div>
+      <div class="dialog-body">
+        <div class="field">
+          <label class="field-label" for="authEmail">Email</label>
+          <input class="input" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+        </div>
+        <div class="field" id="authCodeWrap" hidden>
+          <label class="field-label" for="authCode">6-digit code</label>
+          <input class="input" id="authCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+        </div>
+        <p class="dialog-copy" id="authStatus" role="status" hidden></p>
+        <p class="form-error" id="authError" role="alert" hidden></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-ghost btn-sm" id="authChangeEmailBtn" type="button" hidden>Change email</button>
+        <button class="btn btn-primary" id="authSubmitBtn" type="submit">Send sign-in code</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

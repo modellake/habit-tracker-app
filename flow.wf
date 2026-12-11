@@ -1,0 +1,168 @@
+flow 1
+let login = signin(draft: true)
+
+let habits = table(
+  name: "habits",
+  label: "Habits",
+  columns: {
+    name: text(required: true, max: 80),
+    cue: text(max: 140),
+    target_per_week: number(min: 1, max: 7),
+    color: enum(options: ["emerald", "cobalt", "amber", "violet", "rose"]),
+    archived: checkbox(defaultValue: false)
+  },
+  access: {rows: [creator]}
+)
+
+let checkins = table(
+  name: "checkins",
+  label: "Check-ins",
+  columns: {
+    habit: reference(table: habits, required: true),
+    day: date(required: true),
+    note: text(max: 160)
+  },
+  access: {rows: [creator]}
+)
+
+let create_habit = command(
+  name: "create-habit",
+  inputs: {
+    name: type(habits.name),
+    cue: type(habits.cue),
+    target_per_week: type(habits.target_per_week),
+    color: type(habits.color)
+  },
+  outputs: {
+    id: reference(table: habits),
+    name: type(habits.name),
+    cue: type(habits.cue),
+    target_per_week: type(habits.target_per_week),
+    color: type(habits.color),
+    archived: type(habits.archived)
+  },
+  access: {call: signedIn}
+) do
+  let saved = insert(table: habits, set: {
+    name: input.name,
+    cue: input.cue,
+    target_per_week: input.target_per_week,
+    color: input.color,
+    archived: false
+  })
+  return saved
+end
+
+let update_habit = command(
+  name: "update-habit",
+  inputs: {
+    recordId: reference(table: habits),
+    name: type(habits.name),
+    cue: type(habits.cue),
+    target_per_week: type(habits.target_per_week),
+    color: type(habits.color),
+    archived: type(habits.archived)
+  },
+  outputs: {
+    id: reference(table: habits),
+    name: type(habits.name),
+    cue: type(habits.cue),
+    target_per_week: type(habits.target_per_week),
+    color: type(habits.color),
+    archived: type(habits.archived)
+  },
+  access: {call: signedIn, edits: [creator]}
+) do
+  let saved = patch(table: habits, recordId: input.recordId, set: {
+    name: input.name,
+    cue: input.cue,
+    target_per_week: input.target_per_week,
+    color: input.color,
+    archived: input.archived
+  })
+  return saved
+end
+
+let delete_habit = command(
+  name: "delete-habit",
+  inputs: {recordId: reference(table: habits)},
+  access: {call: signedIn, edits: [creator]}
+) do
+  delete(table: habits, recordId: input.recordId)
+end
+
+let log_checkin = command(
+  name: "log-checkin",
+  inputs: {
+    habit: type(checkins.habit),
+    day: type(checkins.day),
+    note: type(checkins.note)
+  },
+  outputs: {
+    id: reference(table: checkins),
+    habit: type(checkins.habit),
+    day: type(checkins.day),
+    note: type(checkins.note)
+  },
+  access: {call: signedIn}
+) do
+  check(count(table: checkins, where: habit == input.habit and day == input.day) == 0, message: "Already checked in for this day")
+  let saved = insert(table: checkins, set: {
+    habit: input.habit,
+    day: input.day,
+    note: input.note
+  })
+  return saved
+end
+
+let undo_checkin = command(
+  name: "undo-checkin",
+  inputs: {recordId: reference(table: checkins)},
+  access: {call: signedIn, edits: [creator]}
+) do
+  delete(table: checkins, recordId: input.recordId)
+end
+
+let my_habits = view(name: "my-habits", access: {read: signedIn}) do
+  habits |> sort(by: [{column: createdAt, direction: asc}]) |> select(columns: [name, cue, target_per_week, color, archived])
+end
+
+let my_checkins = view(name: "my-checkins", access: {read: signedIn}) do
+  checkins |> sort(by: [{column: day, direction: desc}]) |> select(columns: [habit, day, note])
+end
+
+scenario(name: "habit-checkin-and-member-isolation") do
+  let h = call(command: create_habit, as: signedIn(user: "alice@example.test"), inputs: {
+    name: "Read 20 pages",
+    cue: "Before bed",
+    target_per_week: 5,
+    color: "emerald"
+  })
+  expect(h.record.name == "Read 20 pages")
+  let c1 = call(command: log_checkin, as: signedIn(user: "alice@example.test"), inputs: {
+    habit: h.recordId,
+    day: "2026-03-01",
+    note: "Chapter 4"
+  })
+  expect(c1.record.day == "2026-03-01")
+  expectRefusal(status: 409, code: "command_precondition") do
+    call(command: log_checkin, as: signedIn(user: "alice@example.test"), inputs: {
+      habit: h.recordId,
+      day: "2026-03-01",
+      note: "Duplicate"
+    })
+  end
+  let aliceHabits = read(view: my_habits, as: signedIn(user: "alice@example.test"))
+  expect(aliceHabits.total == 1)
+  let aliceCheckins = read(view: my_checkins, as: signedIn(user: "alice@example.test"))
+  expect(aliceCheckins.total == 1)
+  let bobHabits = read(view: my_habits, as: signedIn(user: "bob@example.test"))
+  expect(bobHabits.total == 0)
+  let bobCheckins = read(view: my_checkins, as: signedIn(user: "bob@example.test"))
+  expect(bobCheckins.total == 0)
+  expectRefusal(status: 403, code: "wrong_owner") do
+    call(command: delete_habit, as: signedIn(user: "bob@example.test"), inputs: {recordId: h.recordId})
+  end
+  call(command: undo_checkin, as: signedIn(user: "alice@example.test"), inputs: {recordId: c1.recordId})
+  call(command: delete_habit, as: signedIn(user: "alice@example.test"), inputs: {recordId: h.recordId})
+end
